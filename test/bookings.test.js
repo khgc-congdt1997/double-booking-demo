@@ -36,4 +36,10 @@ describe('the bug, reproduced', () => {
     assert.deepEqual(statuses, [201, 201]);
     assert.equal(rows.length, 2, 'the same truck is booked twice for the same slot');
   });
+
+  test('a transaction on its own does not fix it (READ COMMITTED)', async () => {
+    const { statuses, rows } = await race('transaction', SLOT, 2);
+    assert.deepEqual(statuses, [201, 201]);
+    assert.equal(rows.length, 2);
+  });
 });
