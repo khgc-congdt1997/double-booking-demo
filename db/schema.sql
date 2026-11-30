@@ -16,3 +16,5 @@ CREATE TABLE bookings (
   CHECK (starts_at < ends_at)
 );
 
+CREATE INDEX bookings_resource_time ON bookings (resource_id, starts_at, ends_at);
+
