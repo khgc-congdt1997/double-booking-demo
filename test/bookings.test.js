@@ -30,3 +30,10 @@ async function race(mode, body, count) {
   }
 }
 
+describe('the bug, reproduced', () => {
+  test('check-then-insert: two simultaneous requests both succeed', async () => {
+    const { statuses, rows } = await race('naive', SLOT, 2);
+    assert.deepEqual(statuses, [201, 201]);
+    assert.equal(rows.length, 2, 'the same truck is booked twice for the same slot');
+  });
+});
