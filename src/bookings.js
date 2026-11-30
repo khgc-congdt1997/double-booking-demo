@@ -65,3 +65,23 @@ async function bookLocked(pool, booking, delayMs) {
   });
 }
 
+/**
+ * BEGIN ... COMMIT on one connection. Everything that must be atomic goes
+ * inside; slow work that does not (emails, partner calls) goes after COMMIT,
+ * so the lock is held for milliseconds.
+ */
+async function withTransaction(pool, work) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const result = await work(client);
+    await client.query('COMMIT');
+    return result;
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
