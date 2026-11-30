@@ -1,0 +1,19 @@
+{
+  "name": "double-booking-demo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Recreates a double-booking race between two simultaneous requests, and the transaction + row-lock fix.",
+  "scripts": {
+    "db:up": "docker compose up -d --wait",
+    "db:init": "node scripts/init-db.js",
+    "start": "node scripts/serve.js",
+    "book": "node scripts/book.js",
+    "race": "node scripts/race.js",
+    "test": "node --test --test-concurrency=1 test/bookings.test.js",
+    "hold": "node scripts/hold.js"
+  },
+  "dependencies": {
+    "express": "5.1.0",
+    "pg": "8.16.3"
+  }
+}
