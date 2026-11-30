@@ -72,4 +72,20 @@ describe('the fix: transaction + row lock on the resource', () => {
       await api.close();
     }
   });
+
+  test('the lock is per truck: Truck 1 held open does not block Truck 2', async () => {
+    const api = await startApp({ pool, mode: 'locked', delayMs: 0 });
+    const holder = await pool.connect();
+    try {
+      await holder.query('BEGIN');
+      await holder.query('SELECT id FROM resources WHERE id = 1 FOR UPDATE');
+      // If the lock covered more than Truck 1, this would wait out lock_timeout and get a 503.
+      const [truck2] = await sendTogether(api.url, { ...SLOT, resourceId: 2 }, 1);
+      assert.equal(truck2.status, 201);
+    } finally {
+      await holder.query('ROLLBACK');
+      holder.release();
+      await api.close();
+    }
+  });
 });
