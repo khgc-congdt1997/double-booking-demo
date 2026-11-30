@@ -46,3 +46,22 @@ async function bookInTransaction(pool, booking, delayMs) {
   return withTransaction(pool, (db) => checkThenInsert(db, booking, delayMs));
 }
 
+/**
+ * 3. The fix: lock the resource row first, inside the transaction.
+ *
+ * The second request waits at `FOR UPDATE` until the first commits, then runs
+ * its check against committed data, finds the clash, and is refused. The lock
+ * is held only for this one resource, so other trucks are booked in parallel.
+ */
+async function bookLocked(pool, booking, delayMs) {
+  return withTransaction(pool, async (db) => {
+    // A request never waits forever behind a stuck one; it gets a 503 instead.
+    await db.query("SET LOCAL lock_timeout = '5s'");
+    const resource = await db.query('SELECT id FROM resources WHERE id = $1 FOR UPDATE', [
+      booking.resourceId,
+    ]);
+    if (resource.rowCount === 0) throw new ResourceNotFound();
+    return checkThenInsert(db, booking, delayMs);
+  });
+}
+
