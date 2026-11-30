@@ -51,4 +51,11 @@ describe('the fix: transaction + row lock on the resource', () => {
     assert.equal(answers.find((a) => a.status === 409).body.code, 'SLOT_TAKEN');
     assert.equal(rows.length, 1);
   });
+
+  test('twenty simultaneous requests: still exactly one booking', async () => {
+    const { statuses, rows } = await race('locked', SLOT, 20);
+    assert.equal(statuses.filter((s) => s === 201).length, 1);
+    assert.equal(statuses.filter((s) => s === 409).length, 19);
+    assert.equal(rows.length, 1);
+  });
 });
