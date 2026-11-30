@@ -118,3 +118,16 @@ describe('the fix: transaction + row lock on the resource', () => {
     assert.equal(rows.length, 0);
   });
 });
+
+describe('optional backstop: an exclusion constraint in the database', () => {
+  before(() =>
+    pool.query(fs.readFileSync(path.join(__dirname, '..', 'db', 'backstop.sql'), 'utf8')),
+  );
+  after(() => pool.query('ALTER TABLE bookings DROP CONSTRAINT bookings_no_overlap'));
+
+  test('even the buggy code path cannot double-book once the constraint exists', async () => {
+    const { statuses, rows } = await race('naive', SLOT, 2);
+    assert.deepEqual(statuses, [201, 409]);
+    assert.equal(rows.length, 1);
+  });
+});
