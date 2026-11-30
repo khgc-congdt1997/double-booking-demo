@@ -32,3 +32,8 @@ async function checkThenInsert(db, booking, delayMs) {
   return rows[0];
 }
 
+/** 1. The bug: both requests can pass the check before either inserts. */
+async function bookNaive(pool, booking, delayMs) {
+  return checkThenInsert(pool, booking, delayMs);
+}
+
