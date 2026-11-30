@@ -33,3 +33,10 @@ npm test
 | `test/bookings.test.js` | Reproduces the bug, proves the fix, and proves the lock is per truck |
 | `db/backstop.sql` | Optional exclusion constraint: the database itself refuses overlapping ranges |
 
+## The fix in one paragraph
+
+`BEGIN` → `SELECT … FROM resources WHERE id = $1 FOR UPDATE` → check for an
+overlapping booking → `INSERT` → `COMMIT`. The second request waits at the lock
+until the first commits, then sees the committed booking and gets a 409. The
+lock is per truck, so other trucks are not affected. Slow work, such as emails,
+happens after `COMMIT`. `lock_timeout` turns a stuck wait into a retryable 503.
