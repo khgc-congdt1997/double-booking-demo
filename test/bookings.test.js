@@ -43,3 +43,12 @@ describe('the bug, reproduced', () => {
     assert.equal(rows.length, 2);
   });
 });
+
+describe('the fix: transaction + row lock on the resource', () => {
+  test('two simultaneous requests: exactly one succeeds, the other gets 409', async () => {
+    const { statuses, answers, rows } = await race('locked', SLOT, 2);
+    assert.deepEqual(statuses, [201, 409]);
+    assert.equal(answers.find((a) => a.status === 409).body.code, 'SLOT_TAKEN');
+    assert.equal(rows.length, 1);
+  });
+});
