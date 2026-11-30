@@ -7,3 +7,12 @@ CREATE TABLE resources (
   name text    NOT NULL
 );
 
+CREATE TABLE bookings (
+  id          bigserial   PRIMARY KEY,
+  resource_id integer     NOT NULL REFERENCES resources (id),
+  starts_at   timestamptz NOT NULL,
+  ends_at     timestamptz NOT NULL,
+  created_at  timestamptz NOT NULL DEFAULT now(),
+  CHECK (starts_at < ends_at)
+);
+
