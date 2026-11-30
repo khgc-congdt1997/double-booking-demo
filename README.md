@@ -21,3 +21,15 @@ npm run race -- locked 20      # 20 at once: still 1 row
 npm test
 ```
 
+## What is where
+
+| File | What |
+|---|---|
+| `src/bookings.js` | The three booking strategies: naive, transaction only, transaction + row lock |
+| `src/app.js` | `POST /bookings` and its answers: 201, 409 `SLOT_TAKEN`, 404, 503, 400 |
+| `scripts/race.js` | Sends N identical requests at the same moment and prints what landed in the database |
+| `scripts/serve.js` | `npm start`: runs the API on port 4000 for requests sent by hand |
+| `scripts/book.js` | `npm run book`: sends one booking, prints status, Retry-After and timing, then the truck's rows |
+| `test/bookings.test.js` | Reproduces the bug, proves the fix, and proves the lock is per truck |
+| `db/backstop.sql` | Optional exclusion constraint: the database itself refuses overlapping ranges |
+
