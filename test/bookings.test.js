@@ -1,0 +1,32 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { after, before, beforeEach, describe, test } = require('node:test');
+
+const { clearBookings, createPool, sendTogether, startApp } = require('../src/harness');
+
+const SLOT = { resourceId: 1, startsAt: '2026-12-01T09:00:00Z', endsAt: '2026-12-01T11:00:00Z' };
+const DELAY_MS = 100;
+
+let pool;
+
+before(async () => {
+  pool = createPool();
+  await pool.query(fs.readFileSync(path.join(__dirname, '..', 'db', 'schema.sql'), 'utf8'));
+});
+beforeEach(() => clearBookings(pool));
+after(() => pool.end());
+
+async function race(mode, body, count) {
+  const api = await startApp({ pool, mode, delayMs: DELAY_MS });
+  try {
+    const answers = await sendTogether(api.url, body, count);
+    const { rows } = await pool.query('SELECT * FROM bookings WHERE resource_id = $1', [
+      body.resourceId,
+    ]);
+    return { statuses: answers.map((a) => a.status).sort(), answers, rows };
+  } finally {
+    await api.close();
+  }
+}
+
