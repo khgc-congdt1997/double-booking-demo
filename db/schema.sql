@@ -18,3 +18,4 @@ CREATE TABLE bookings (
 
 CREATE INDEX bookings_resource_time ON bookings (resource_id, starts_at, ends_at);
 
+INSERT INTO resources (id, name) VALUES (1, 'Truck 1'), (2, 'Truck 2');
