@@ -21,3 +21,7 @@ async function startApp(options) {
   };
 }
 
+async function clearBookings(pool) {
+  await pool.query('TRUNCATE bookings RESTART IDENTITY');
+}
+
