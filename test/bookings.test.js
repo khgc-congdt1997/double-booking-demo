@@ -88,4 +88,27 @@ describe('the fix: transaction + row lock on the resource', () => {
       await api.close();
     }
   });
+
+  test('a lock held too long: 503, nothing written, and the retry books', async () => {
+    const api = await startApp({ pool, mode: 'locked', delayMs: 0 });
+    const holder = await pool.connect();
+    try {
+      await holder.query('BEGIN');
+      await holder.query('SELECT id FROM resources WHERE id = 1 FOR UPDATE');
+
+      const [blocked] = await sendTogether(api.url, SLOT, 1);
+      assert.equal(blocked.status, 503);
+      assert.equal(blocked.body.code, 'BUSY_TRY_AGAIN');
+      const { rows: during } = await pool.query('SELECT id FROM bookings');
+      assert.equal(during.length, 0, 'a timed-out request must not leave a booking behind');
+
+      await holder.query('ROLLBACK');
+      const [retry] = await sendTogether(api.url, SLOT, 1);
+      assert.equal(retry.status, 201);
+    } finally {
+      await holder.query('ROLLBACK').catch(() => {});
+      holder.release();
+      await api.close();
+    }
+  });
 });
