@@ -37,3 +37,12 @@ async function bookNaive(pool, booking, delayMs) {
   return checkThenInsert(pool, booking, delayMs);
 }
 
+/**
+ * 2. "Wrap it in a transaction." Still double-books: under Postgres' default
+ * READ COMMITTED isolation, neither transaction can see the other's
+ * uncommitted insert, so both checks find nothing.
+ */
+async function bookInTransaction(pool, booking, delayMs) {
+  return withTransaction(pool, (db) => checkThenInsert(db, booking, delayMs));
+}
+
