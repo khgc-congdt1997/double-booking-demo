@@ -85,3 +85,10 @@ async function withTransaction(pool, work) {
   }
 }
 
+const STRATEGIES = {
+  naive: bookNaive,
+  transaction: bookInTransaction,
+  locked: bookLocked,
+};
+
+module.exports = { STRATEGIES, SlotTaken, ResourceNotFound };
