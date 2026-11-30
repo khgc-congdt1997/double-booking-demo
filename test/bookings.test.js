@@ -58,4 +58,18 @@ describe('the fix: transaction + row lock on the resource', () => {
     assert.equal(statuses.filter((s) => s === 409).length, 19);
     assert.equal(rows.length, 1);
   });
+
+  test('back-to-back slots on the same truck are both allowed', async () => {
+    const api = await startApp({ pool, mode: 'locked', delayMs: DELAY_MS });
+    try {
+      const [first, second] = await Promise.all([
+        sendTogether(api.url, SLOT, 1),
+        sendTogether(api.url, { ...SLOT, startsAt: SLOT.endsAt, endsAt: '2026-12-01T13:00:00Z' }, 1),
+      ]);
+      assert.equal(first[0].status, 201);
+      assert.equal(second[0].status, 201);
+    } finally {
+      await api.close();
+    }
+  });
 });
