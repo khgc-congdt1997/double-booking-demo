@@ -111,4 +111,10 @@ describe('the fix: transaction + row lock on the resource', () => {
       await api.close();
     }
   });
+
+  test('an unknown truck is a 404, not a booking', async () => {
+    const { statuses, rows } = await race('locked', { ...SLOT, resourceId: 99 }, 1);
+    assert.deepEqual(statuses, [404]);
+    assert.equal(rows.length, 0);
+  });
 });
